@@ -90,11 +90,13 @@ const BGM_MELODY = [
   587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
 ];
 const BGM_BASS = [
-  130.81, 0, 196.00, 0,  174.61, 0, 130.81, 0,
-  146.83, 0, 196.00, 0,  130.81, 0, 196.00, 0,
-  130.81, 0, 196.00, 0,  174.61, 0, 130.81, 0,
-  146.83, 0, 196.00, 0,  130.81, 0, 130.81, 0
+  261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+  293.66, 0, 196.00, 0,  261.63, 0, 196.00, 0,
+  261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+  293.66, 0, 196.00, 0,  261.63, 0, 261.63, 0
 ];
+
+let audioUnlocked = false;
 
 function startBgm() {
   if (!soundEnabled || bgmTimer) return;
@@ -108,8 +110,8 @@ function startBgm() {
 
     const mel = BGM_MELODY[bgmStep % BGM_MELODY.length];
     const bass = BGM_BASS[bgmStep % BGM_BASS.length];
-    if (mel > 0) playTone(mel, mel, 0.19, "triangle", 0.04, 0);
-    if (bass > 0) playTone(bass, bass, 0.24, "sine", 0.035, 0);
+    if (mel > 0) playTone(mel, mel, 0.19, "triangle", 0.10, 0);
+    if (bass > 0) playTone(bass, bass, 0.22, "sine", 0.07, 0);
     bgmStep += 1;
   }, 220);
 }
@@ -143,10 +145,24 @@ function getAudioCtx() {
   return audioCtx;
 }
 
-// 스마트폰(안드로이드/아이폰)은 화면을 직접 터치하는 순간 오디오 잠금을 풀어야 소리가 나요!
+// 스마트폰(안드로이드/아이폰)은 click/touchend 순간에 오디오 잠금을 풀어야 소리가 나요!
 function unlockAudio() {
   const ctx = getAudioCtx();
   if (!ctx) return;
+
+  if (!audioUnlocked) {
+    audioUnlocked = true;
+    // HTML5 오디오 채널도 함께 깨워서 핸드폰 스피커 출력 활성화
+    try {
+      const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      const a = new Audio(silentWav);
+      a.volume = 0.01;
+      a.play().catch(() => {});
+    } catch (e) {
+      // 무시
+    }
+  }
+
   try {
     const buffer = ctx.createBuffer(1, 1, 22050);
     const source = ctx.createBufferSource();
@@ -159,49 +175,57 @@ function unlockAudio() {
   if (soundEnabled) startBgm();
 }
 
-["touchstart", "pointerdown", "click"].forEach((evt) => {
+["touchend", "pointerup", "click"].forEach((evt) => {
   document.addEventListener(evt, unlockAudio, { passive: true });
 });
 
-function playTone(freqStart, freqEnd, duration, type = "square", gainVal = 0.14, delay = 0) {
+function playTone(freqStart, freqEnd, duration, type = "square", gainVal = 0.25, delay = 0) {
   if (!soundEnabled) return;
   const ctx = getAudioCtx();
   if (!ctx) return;
 
-  const now = ctx.currentTime + delay;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freqStart, now);
-  if (freqEnd !== freqStart) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-  }
-  gain.gain.setValueAtTime(gainVal, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  const scheduleTone = () => {
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    }
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  };
+
+  if (ctx.state === "suspended") {
+    ctx.resume().then(scheduleTone).catch(() => {});
+  } else {
+    scheduleTone();
+  }
 }
 
 function playAttackSound() {
-  playTone(320, 90, 0.12, "sawtooth", 0.15, 0);
-  playTone(180, 60, 0.1, "square", 0.12, 0.04);
+  playTone(320, 90, 0.12, "sawtooth", 0.28, 0);
+  playTone(180, 60, 0.1, "square", 0.22, 0.04);
 }
 
 function playSkillSound() {
-  playTone(220, 660, 0.14, "sawtooth", 0.14, 0);
-  playTone(520, 110, 0.25, "square", 0.16, 0.1);
+  playTone(220, 660, 0.14, "sawtooth", 0.26, 0);
+  playTone(520, 110, 0.25, "square", 0.28, 0.1);
 }
 
 function playMonsterHitSound() {
-  playTone(150, 55, 0.15, "triangle", 0.18, 0);
+  playTone(150, 55, 0.15, "triangle", 0.30, 0);
 }
 
 function playHealSound() {
-  playTone(523.25, 659.25, 0.1, "sine", 0.12, 0);
-  playTone(659.25, 783.99, 0.14, "sine", 0.12, 0.09);
+  playTone(523.25, 659.25, 0.1, "sine", 0.22, 0);
+  playTone(659.25, 783.99, 0.14, "sine", 0.22, 0.09);
 }
 
 function playLevelUpSound(isEvolution = false) {
@@ -209,7 +233,7 @@ function playLevelUpSound(isEvolution = false) {
     ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
     : [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, idx) => {
-    playTone(freq, freq, idx === notes.length - 1 ? 0.35 : 0.11, "triangle", 0.16, idx * 0.1);
+    playTone(freq, freq, idx === notes.length - 1 ? 0.35 : 0.11, "triangle", 0.26, idx * 0.1);
   });
 }
 
