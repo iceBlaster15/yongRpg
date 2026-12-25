@@ -89,10 +89,29 @@ function getAudioCtx() {
     }
   }
   if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
   }
   return audioCtx;
 }
+
+// 스마트폰(안드로이드/아이폰)은 화면을 직접 터치하는 순간 오디오 잠금을 풀어야 소리가 나요!
+function unlockAudio() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    const buffer = ctx.createBuffer(1, 1, 22050);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch (e) {
+    // 무시
+  }
+}
+
+["touchstart", "pointerdown", "click"].forEach((evt) => {
+  document.addEventListener(evt, unlockAudio, { passive: true });
+});
 
 function playTone(freqStart, freqEnd, duration, type = "square", gainVal = 0.14, delay = 0) {
   if (!soundEnabled) return;
@@ -318,6 +337,7 @@ function shakeArena() {
 // 플레이어 공격 (일반 / 스킬)
 function playerAttack(isSkill) {
   if (isBusy) return;
+  unlockAudio();
   const evo = getEvolution();
   let dmg = player.atk + Math.floor(Math.random() * 4);
 
