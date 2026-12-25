@@ -141,69 +141,89 @@ function buildAllAudio() {
   if (audioInitialized) return;
   audioInitialized = true;
 
-  // 1. 배경음악 (32스텝 루프)
-  const stepSec = 0.22;
-  const melody = [
-    523.25, 659.25, 783.99, 659.25,  880.00, 783.99, 659.25, 523.25,
-    587.33, 659.25, 698.46, 587.33,  659.25, 523.25, 587.33, 0,
-    523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 523.25,
-    587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
-  ];
-  const bass = [
-    261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
-    293.66, 0, 196.00, 0,  261.63, 0, 196.00, 0,
-    261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
-    293.66, 0, 196.00, 0,  261.63, 0, 261.63, 0
-  ];
-  const bgmBuf = new Float32Array(Math.floor(melody.length * stepSec * SAMPLE_RATE));
-  melody.forEach((f, idx) => {
-    if (f > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.2, f, f, "triangle", 0.22);
-    if (bass[idx] > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.24, bass[idx], bass[idx], "sine", 0.16);
-  });
-  bgmAudio = new Audio(encodeWav(bgmBuf));
-  bgmAudio.loop = true;
-  bgmAudio.volume = 0.55;
+  try {
+    // 1. 배경음악 (32스텝 루프)
+    const stepSec = 0.22;
+    const melody = [
+      523.25, 659.25, 783.99, 659.25,  880.00, 783.99, 659.25, 523.25,
+      587.33, 659.25, 698.46, 587.33,  659.25, 523.25, 587.33, 0,
+      523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 523.25,
+      587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
+    ];
+    const bass = [
+      261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+      293.66, 0, 196.00, 0,  261.63, 0, 196.00, 0,
+      261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+      293.66, 0, 196.00, 0,  261.63, 0, 261.63, 0
+    ];
+    const bgmBuf = new Float32Array(Math.floor(melody.length * stepSec * SAMPLE_RATE));
+    melody.forEach((f, idx) => {
+      if (f > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.2, f, f, "triangle", 0.22);
+      if (bass[idx] > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.24, bass[idx], bass[idx], "sine", 0.16);
+    });
+    bgmAudio = new Audio(encodeWav(bgmBuf));
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.55;
+    bgmAudio.addEventListener("error", () => {
+      const code = bgmAudio.error ? bgmAudio.error.code : "unknown";
+      addLog(`❌ BGM 오디오 오류(code: ${code})`, "danger");
+    });
 
-  // 2. 공격 효과음
-  const atkBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
-  addToneToBuffer(atkBuf, 0, 0.12, 340, 90, "sawtooth", 0.45);
-  addToneToBuffer(atkBuf, 0.03, 0.11, 200, 60, "square", 0.35);
-  sfxUrls.attack = encodeWav(atkBuf);
+    // 2. 공격 효과음
+    const atkBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
+    addToneToBuffer(atkBuf, 0, 0.12, 340, 90, "sawtooth", 0.45);
+    addToneToBuffer(atkBuf, 0.03, 0.11, 200, 60, "square", 0.35);
+    sfxUrls.attack = encodeWav(atkBuf);
 
-  // 3. 스킬 효과음
-  const skillBuf = new Float32Array(Math.floor(0.35 * SAMPLE_RATE));
-  addToneToBuffer(skillBuf, 0, 0.15, 220, 660, "sawtooth", 0.4);
-  addToneToBuffer(skillBuf, 0.1, 0.24, 540, 110, "square", 0.45);
-  sfxUrls.skill = encodeWav(skillBuf);
+    // 3. 스킬 효과음
+    const skillBuf = new Float32Array(Math.floor(0.35 * SAMPLE_RATE));
+    addToneToBuffer(skillBuf, 0, 0.15, 220, 660, "sawtooth", 0.4);
+    addToneToBuffer(skillBuf, 0.1, 0.24, 540, 110, "square", 0.45);
+    sfxUrls.skill = encodeWav(skillBuf);
 
-  // 4. 몬스터 피격음
-  const hitBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
-  addToneToBuffer(hitBuf, 0, 0.15, 160, 55, "triangle", 0.5);
-  sfxUrls.hit = encodeWav(hitBuf);
+    // 4. 몬스터 피격음
+    const hitBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
+    addToneToBuffer(hitBuf, 0, 0.15, 160, 55, "triangle", 0.5);
+    sfxUrls.hit = encodeWav(hitBuf);
 
-  // 5. 회복음
-  const healBuf = new Float32Array(Math.floor(0.25 * SAMPLE_RATE));
-  addToneToBuffer(healBuf, 0, 0.1, 523.25, 659.25, "sine", 0.4);
-  addToneToBuffer(healBuf, 0.09, 0.15, 659.25, 783.99, "sine", 0.4);
-  sfxUrls.heal = encodeWav(healBuf);
+    // 5. 회복음
+    const healBuf = new Float32Array(Math.floor(0.25 * SAMPLE_RATE));
+    addToneToBuffer(healBuf, 0, 0.1, 523.25, 659.25, "sine", 0.4);
+    addToneToBuffer(healBuf, 0.09, 0.15, 659.25, 783.99, "sine", 0.4);
+    sfxUrls.heal = encodeWav(healBuf);
 
-  // 6. 레벨업 / 진화음
-  const lvNotes = [523.25, 659.25, 783.99, 1046.5];
-  const lvBuf = new Float32Array(Math.floor(0.7 * SAMPLE_RATE));
-  lvNotes.forEach((f, idx) => addToneToBuffer(lvBuf, idx * 0.1, idx === 3 ? 0.35 : 0.12, f, f, "triangle", 0.45));
-  sfxUrls.levelUp = encodeWav(lvBuf);
+    // 6. 레벨업 / 진화음
+    const lvNotes = [523.25, 659.25, 783.99, 1046.5];
+    const lvBuf = new Float32Array(Math.floor(0.7 * SAMPLE_RATE));
+    lvNotes.forEach((f, idx) => addToneToBuffer(lvBuf, idx * 0.1, idx === 3 ? 0.35 : 0.12, f, f, "triangle", 0.45));
+    sfxUrls.levelUp = encodeWav(lvBuf);
 
-  const evoNotes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-  const evoBuf = new Float32Array(Math.floor(0.85 * SAMPLE_RATE));
-  evoNotes.forEach((f, idx) => addToneToBuffer(evoBuf, idx * 0.1, idx === 4 ? 0.4 : 0.12, f, f, "triangle", 0.45));
-  sfxUrls.evo = encodeWav(evoBuf);
+    const evoNotes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    const evoBuf = new Float32Array(Math.floor(0.85 * SAMPLE_RATE));
+    evoNotes.forEach((f, idx) => addToneToBuffer(evoBuf, idx * 0.1, idx === 4 ? 0.4 : 0.12, f, f, "triangle", 0.45));
+    sfxUrls.evo = encodeWav(evoBuf);
+
+    addLog(`🔊 오디오 준비 완료! (${navigator.platform})`, "important");
+  } catch (err) {
+    addLog(`❌ 오디오 생성 실패: ${err.message}`, "danger");
+  }
 }
 
+let bgmLogOnce = false;
 function startBgm() {
   if (!soundEnabled) return;
   buildAllAudio();
   if (bgmAudio && bgmAudio.paused && !document.hidden) {
-    bgmAudio.play().catch(() => {});
+    bgmAudio.play()
+      .then(() => {
+        if (!bgmLogOnce) {
+          bgmLogOnce = true;
+          addLog(`🎵 BGM 재생됨! (vol:${bgmAudio.volume}, muted:${bgmAudio.muted})`, "important");
+        }
+      })
+      .catch((err) => {
+        addLog(`❌ BGM 재생 막힘: ${err.name} - ${err.message}`, "danger");
+      });
   }
 }
 
@@ -217,10 +237,15 @@ function playSfx(name) {
   if (!soundEnabled) return;
   buildAllAudio();
   const url = sfxUrls[name];
-  if (!url) return;
+  if (!url) {
+    addLog(`❌ 효과음 없음: ${name}`, "danger");
+    return;
+  }
   const audio = new Audio(url);
   audio.volume = 0.85;
-  audio.play().catch(() => {});
+  audio.play().catch((err) => {
+    addLog(`❌ 효과음(${name}) 막힘: ${err.name} - ${err.message}`, "danger");
+  });
 }
 
 document.addEventListener("visibilitychange", () => {
