@@ -1,0 +1,17 @@
+{
+  "name": "용RPG - 알에서 최강의 용까지",
+  "short_name": "용RPG",
+  "description": "알에서 시작해 몬스터를 잡고 레벨업해서 최강의 용이 되는 RPG 게임!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16162a",
+  "theme_color": "#ff6b35",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

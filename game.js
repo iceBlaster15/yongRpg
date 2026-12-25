@@ -1,0 +1,486 @@
+// 용RPG - 알에서 최강의 용까지!
+// 초등학생 5학년 친구도 쉽게 읽고 고칠 수 있도록 깔끔하게 만든 게임 코드예요.
+
+// 1. 용의 진화 단계 데이터
+const EVOLUTIONS = [
+  { minLv: 1,  name: "신비한 알",     emoji: "🥚", skillName: "껍질 박치기",     skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 따뜻한 마력이 느껴지는 알!" },
+  { minLv: 6,  name: "아기 용",       emoji: "🐣", skillName: "작은 불꽃",       skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 드디어 알에서 깨어났어요!" },
+  { minLv: 16, name: "어린 화염룡",   emoji: "🦎", skillName: "화염 브레스",     skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 뜨거운 불꽃을 뿜기 시작했어요!" },
+  { minLv: 31, name: "강력한 비룡",   emoji: "🐉", skillName: "메테오 스트라이크", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 하늘을 날며 세상을 호령해요!" },
+  { minLv: 51, name: "최강의 전설용", emoji: "👑", skillName: "드래곤 노바",     skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 끝없이 강해지는 최강의 전설용!" }
+];
+
+// 2. 스테이지 & 몬스터 데이터
+const STAGES = [
+  {
+    name: "1단계: 평화로운 초원",
+    recLv: 1,
+    monsters: [
+      { name: "초록 슬라임", emoji: "🟢", lv: 1, hp: 30, atk: 5, exp: 12, gold: 15 },
+      { name: "작은 뿔토끼", emoji: "🐰", lv: 2, hp: 45, atk: 7, exp: 18, gold: 22 }
+    ]
+  },
+  {
+    name: "2단계: 어두운 숲",
+    recLv: 6,
+    monsters: [
+      { name: "장난꾸러기 고블린", emoji: "👺", lv: 6, hp: 95, atk: 12, exp: 42, gold: 45 },
+      { name: "사나운 늑대", emoji: "🐺", lv: 10, hp: 150, atk: 18, exp: 70, gold: 70 }
+    ]
+  },
+  {
+    name: "3단계: 뜨거운 화산",
+    recLv: 16,
+    monsters: [
+      { name: "용암 골렘", emoji: "🗿", lv: 16, hp: 260, atk: 26, exp: 120, gold: 110 },
+      { name: "불꽃 박쥐", emoji: "🦇", lv: 22, hp: 340, atk: 32, exp: 165, gold: 145 }
+    ]
+  },
+  {
+    name: "4단계: 마왕의 성",
+    recLv: 31,
+    monsters: [
+      { name: "암흑 기사", emoji: "⚔️", lv: 32, hp: 520, atk: 42, exp: 260, gold: 220 },
+      { name: "마왕 드라큘", emoji: "😈", lv: 45, hp: 900, atk: 60, exp: 450, gold: 500 }
+    ]
+  },
+  {
+    name: "5단계: 끝없는 차원 (무한 성장)",
+    recLv: 51,
+    isEndless: true,
+    monsters: [
+      { name: "차원의 수호자", emoji: "👾" },
+      { name: "혼돈의 드래곤", emoji: "🐲" },
+      { name: "태초의 마신", emoji: "🌌" }
+    ]
+  }
+];
+
+const SAVE_KEY = "yong_rpg_save_v1";
+
+// 3. 플레이어 상태
+let player = {
+  lv: 1,
+  exp: 0,
+  nextExp: 20,
+  maxHp: 50,
+  hp: 50,
+  maxMp: 20,
+  mp: 20,
+  atk: 8,
+  gold: 0,
+  potions: 3,
+  stageIdx: 0,
+  atkUpgradeCount: 0,
+  hpUpgradeCount: 0
+};
+
+let currentMonster = null;
+let isBusy = false; // 애니메이션 중 중복 클릭 방지
+
+// DOM 요소 가져오기
+const el = (id) => document.getElementById(id);
+
+function init() {
+  loadGame();
+  spawnMonster();
+  setupTabs();
+  setupButtons();
+  renderAll();
+}
+
+// 현재 레벨에 맞는 진화 단계 찾기
+function getEvolution(lv = player.lv) {
+  let evo = EVOLUTIONS[0];
+  for (const item of EVOLUTIONS) {
+    if (lv >= item.minLv) evo = item;
+  }
+  return evo;
+}
+
+// 몬스터 등장시키기
+function spawnMonster() {
+  const stage = STAGES[player.stageIdx];
+  const template = stage.monsters[Math.floor(Math.random() * stage.monsters.length)];
+
+  if (stage.isEndless) {
+    const lv = Math.max(51, player.lv + Math.floor(Math.random() * 3));
+    const hp = Math.round(700 + lv * 35);
+    const atk = Math.round(45 + lv * 2.2);
+    const exp = Math.round(200 + lv * 15);
+    const gold = Math.round(220 + lv * 16);
+    currentMonster = {
+      name: template.name,
+      emoji: template.emoji,
+      lv,
+      hp,
+      maxHp: hp,
+      atk,
+      exp,
+      gold
+    };
+  } else {
+    currentMonster = {
+      ...template,
+      maxHp: template.hp
+    };
+  }
+  addLog(`${stage.name}에서 ${currentMonster.emoji} ${currentMonster.name}(Lv.${currentMonster.lv})이(가) 나타났다!`);
+}
+
+// 화면 전체 업데이트
+function renderAll() {
+  const evo = getEvolution();
+  const stage = STAGES[player.stageIdx];
+
+  // 상단 & 스테이지
+  el("gold-display").textContent = player.gold;
+  el("stage-name").textContent = stage.name;
+  el("stage-sub").textContent = `추천 레벨: Lv.${stage.recLv}+`;
+  el("btn-prev-stage").disabled = player.stageIdx === 0;
+  el("btn-next-stage").disabled = player.stageIdx === STAGES.length - 1;
+
+  // 몬스터
+  el("monster-name").textContent = currentMonster.name;
+  el("monster-lv").textContent = `Lv.${currentMonster.lv}`;
+  el("monster-sprite").textContent = currentMonster.emoji;
+  el("monster-hp-bar").style.width = `${Math.max(0, (currentMonster.hp / currentMonster.maxHp) * 100)}%`;
+  el("monster-hp-text").textContent = `${Math.max(0, currentMonster.hp)} / ${currentMonster.maxHp}`;
+
+  // 플레이어(내 용)
+  el("player-stage-title").textContent = evo.name;
+  el("player-lv").textContent = `Lv.${player.lv}`;
+  el("player-sprite").textContent = evo.emoji;
+
+  el("player-hp-bar").style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+  el("player-hp-text").textContent = `${player.hp} / ${player.maxHp}`;
+
+  el("player-mp-bar").style.width = `${Math.max(0, (player.mp / player.maxMp) * 100)}%`;
+  el("player-mp-text").textContent = `${player.mp} / ${player.maxMp}`;
+
+  el("player-exp-bar").style.width = `${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
+  el("player-exp-text").textContent = `${player.exp} / ${player.nextExp}`;
+
+  // 전투 버튼 정보
+  el("atk-info").textContent = `공격력 ${player.atk}`;
+  el("skill-name").textContent = evo.skillName;
+  el("skill-cost").textContent = `MP ${evo.skillCost} 소모`;
+  el("potion-count").textContent = player.potions;
+
+  el("btn-skill").disabled = isBusy || player.mp < evo.skillCost;
+  el("btn-heal").disabled = isBusy || player.potions <= 0 || player.hp >= player.maxHp;
+  el("btn-attack").disabled = isBusy;
+  el("btn-rest").disabled = isBusy;
+
+  // 상점 정보
+  const atkPrice = 30 + player.atkUpgradeCount * 20;
+  const hpPrice = 30 + player.hpUpgradeCount * 20;
+  el("shop-atk").textContent = player.atk;
+  el("shop-hp").textContent = player.maxHp;
+  el("price-atk").textContent = `${atkPrice}G`;
+  el("price-hp").textContent = `${hpPrice}G`;
+
+  renderDex();
+  saveGame();
+}
+
+function renderDex() {
+  const list = el("dex-list");
+  list.innerHTML = "";
+  for (const evo of EVOLUTIONS) {
+    const unlocked = player.lv >= evo.minLv;
+    const card = document.createElement("div");
+    card.className = `dex-card ${unlocked ? "" : "locked"}`;
+    card.innerHTML = `
+      <div class="dex-emoji">${unlocked ? evo.emoji : "❓"}</div>
+      <div>
+        <div class="dex-name">${unlocked ? evo.name : "???"}</div>
+        <div class="dex-req">${unlocked ? evo.desc : `레벨 ${evo.minLv} 달성 시 진화!`}</div>
+      </div>
+    `;
+    list.appendChild(card);
+  }
+}
+
+// 로그 추가
+function addLog(msg, type = "") {
+  const logBox = el("battle-log");
+  const entry = document.createElement("div");
+  entry.className = `log-entry ${type}`;
+  entry.textContent = msg;
+  logBox.appendChild(entry);
+  logBox.scrollTop = logBox.scrollHeight;
+  while (logBox.children.length > 30) {
+    logBox.removeChild(logBox.firstChild);
+  }
+}
+
+// 데미지 팝업 & 애니메이션
+function showPopup(targetId, text, color = "#ffdd59") {
+  const popup = el(targetId);
+  popup.textContent = text;
+  popup.style.color = color;
+  popup.classList.remove("show");
+  void popup.offsetWidth; // 애니메이션 재시작
+  popup.classList.add("show");
+}
+
+function animateSprite(spriteId, animClass) {
+  const sprite = el(spriteId);
+  sprite.classList.remove("shake", "lunge-up", "lunge-down");
+  void sprite.offsetWidth;
+  sprite.classList.add(animClass);
+}
+
+// 플레이어 공격 (일반 / 스킬)
+function playerAttack(isSkill) {
+  if (isBusy) return;
+  const evo = getEvolution();
+  let dmg = player.atk + Math.floor(Math.random() * 4);
+
+  if (isSkill) {
+    if (player.mp < evo.skillCost) return;
+    player.mp -= evo.skillCost;
+    dmg = Math.round(dmg * evo.skillMult);
+    addLog(`🔥 ${evo.name}의 ${evo.skillName}! ${dmg} 데미지!`, "important");
+  } else {
+    addLog(`⚔️ ${evo.name}의 공격! ${dmg} 데미지를 입혔다!`);
+  }
+
+  isBusy = true;
+  renderAll();
+
+  animateSprite("player-sprite", "lunge-up");
+  setTimeout(() => {
+    currentMonster.hp -= dmg;
+    animateSprite("monster-sprite", "shake");
+    showPopup("monster-dmg-popup", `-${dmg}`, isSkill ? "#ff9f43" : "#ffdd59");
+    renderAll();
+
+    if (currentMonster.hp <= 0) {
+      handleMonsterDefeated();
+    } else {
+      setTimeout(monsterTurn, 420);
+    }
+  }, 200);
+}
+
+// 몬스터 처치!
+function handleMonsterDefeated() {
+  const expGain = currentMonster.exp;
+  const goldGain = currentMonster.gold;
+  player.exp += expGain;
+  player.gold += goldGain;
+
+  addLog(`🎉 ${currentMonster.name} 처치! (+${expGain} EXP, +${goldGain}G)`, "important");
+  checkLevelUp();
+
+  setTimeout(() => {
+    spawnMonster();
+    isBusy = false;
+    renderAll();
+  }, 550);
+}
+
+// 다음 레벨까지 필요한 경험치 계산 (끝없이 성장 가능!)
+function calcNextExp(lv) {
+  return Math.round(20 + (lv - 1) * 15 + Math.pow(lv - 1, 1.5) * 4);
+}
+
+// 레벨업 & 진화 체크
+function checkLevelUp() {
+  let leveledUp = false;
+  const prevEvo = getEvolution(player.lv);
+
+  while (player.exp >= player.nextExp) {
+    player.exp -= player.nextExp;
+    player.lv += 1;
+    player.nextExp = calcNextExp(player.lv);
+    player.maxHp += 15;
+    player.maxMp += 5;
+    player.atk += 3;
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+    leveledUp = true;
+  }
+
+  if (leveledUp) {
+    const newEvo = getEvolution(player.lv);
+    if (newEvo.name !== prevEvo.name) {
+      showModal(
+        newEvo.emoji,
+        `진화 성공! ${newEvo.name}!`,
+        `레벨 ${player.lv}이 되어\n${prevEvo.name}에서 '${newEvo.name}'(으)로 진화했어요!\n새 기술 [${newEvo.skillName}] 획득!`
+      );
+      addLog(`✨ 축하합니다! ${newEvo.name}(으)로 진화했습니다!`, "important");
+    } else {
+      showModal(
+        "🎉",
+        `레벨 업! (Lv.${player.lv})`,
+        `HP와 MP가 모두 회복되었어요!\n공격력 +3, 최대 HP +15 상승!`
+      );
+      addLog(`⬆️ 레벨 업! Lv.${player.lv}이 되었습니다!`, "important");
+    }
+  }
+}
+
+// 몬스터 반격
+function monsterTurn() {
+  const dmg = Math.max(1, currentMonster.atk + Math.floor(Math.random() * 3) - 1);
+  animateSprite("monster-sprite", "lunge-down");
+
+  setTimeout(() => {
+    player.hp -= dmg;
+    animateSprite("player-sprite", "shake");
+    showPopup("player-dmg-popup", `-${dmg}`, "#ff4757");
+    addLog(`💥 ${currentMonster.name}의 공격! ${dmg} 데미지를 입었다!`, "danger");
+
+    if (player.hp <= 0) {
+      player.hp = player.maxHp;
+      player.mp = player.maxMp;
+      addLog(`😵 쓰러졌지만 안전한 둥지에서 체력을 회복했어요!`, "danger");
+      showModal("💫", "잠깐 휴식!", "체력이 0이 되어 둥지로 돌아왔어요.\n체력과 마나가 모두 회복되었습니다!");
+      spawnMonster();
+    }
+
+    isBusy = false;
+    renderAll();
+  }, 200);
+}
+
+// 물약 마시기
+function usePotion() {
+  if (isBusy || player.potions <= 0 || player.hp >= player.maxHp) return;
+  const heal = Math.round(player.maxHp * 0.5);
+  player.potions -= 1;
+  player.hp = Math.min(player.maxHp, player.hp + heal);
+  showPopup("player-dmg-popup", `+${heal} HP`, "#2ed573");
+  addLog(`🧪 물약을 마셔 HP를 ${heal} 회복했다!`);
+  renderAll();
+}
+
+// 쉬기 (HP/MP 조금 회복 후 몬스터에게 턴 넘김)
+function restAction() {
+  if (isBusy) return;
+  const hpHeal = Math.max(5, Math.round(player.maxHp * 0.25));
+  const mpHeal = Math.max(4, Math.round(player.maxMp * 0.35));
+  player.hp = Math.min(player.maxHp, player.hp + hpHeal);
+  player.mp = Math.min(player.maxMp, player.mp + mpHeal);
+  showPopup("player-dmg-popup", `+${hpHeal} HP`, "#70a1ff");
+  addLog(`💤 잠시 숨을 고르며 HP +${hpHeal}, MP +${mpHeal} 회복!`);
+
+  isBusy = true;
+  renderAll();
+  setTimeout(monsterTurn, 420);
+}
+
+// 모달 창
+function showModal(emoji, title, desc) {
+  el("modal-emoji").textContent = emoji;
+  el("modal-title").textContent = title;
+  el("modal-desc").textContent = desc;
+  el("modal-overlay").classList.remove("hidden");
+}
+
+// 탭 전환
+function setupTabs() {
+  const buttons = document.querySelectorAll(".tab-btn");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      buttons.forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      el(`tab-${btn.dataset.tab}`).classList.add("active");
+    });
+  });
+}
+
+// 버튼 이벤트 연결
+function setupButtons() {
+  el("btn-attack").addEventListener("click", () => playerAttack(false));
+  el("btn-skill").addEventListener("click", () => playerAttack(true));
+  el("btn-heal").addEventListener("click", usePotion);
+  el("btn-rest").addEventListener("click", restAction);
+
+  el("btn-prev-stage").addEventListener("click", () => {
+    if (isBusy || player.stageIdx <= 0) return;
+    player.stageIdx -= 1;
+    spawnMonster();
+    renderAll();
+  });
+
+  el("btn-next-stage").addEventListener("click", () => {
+    if (isBusy || player.stageIdx >= STAGES.length - 1) return;
+    player.stageIdx += 1;
+    spawnMonster();
+    renderAll();
+  });
+
+  el("btn-upgrade-atk").addEventListener("click", () => {
+    const price = 30 + player.atkUpgradeCount * 20;
+    if (player.gold < price) {
+      addLog("💰 골드가 부족해요!", "danger");
+      return;
+    }
+    player.gold -= price;
+    player.atk += 3;
+    player.atkUpgradeCount += 1;
+    addLog("🗡️ 발톱과 이빨을 강화해 공격력이 +3 올랐다!", "important");
+    renderAll();
+  });
+
+  el("btn-upgrade-hp").addEventListener("click", () => {
+    const price = 30 + player.hpUpgradeCount * 20;
+    if (player.gold < price) {
+      addLog("💰 골드가 부족해요!", "danger");
+      return;
+    }
+    player.gold -= price;
+    player.maxHp += 15;
+    player.hp += 15;
+    player.hpUpgradeCount += 1;
+    addLog("🛡️ 비늘을 강화해 최대 HP가 +15 올랐다!", "important");
+    renderAll();
+  });
+
+  el("btn-buy-potion").addEventListener("click", () => {
+    if (player.gold < 20) {
+      addLog("💰 골드가 부족해요!", "danger");
+      return;
+    }
+    player.gold -= 20;
+    player.potions += 1;
+    addLog("🧪 체력 물약을 1개 샀어요!");
+    renderAll();
+  });
+
+  el("btn-modal-close").addEventListener("click", () => {
+    el("modal-overlay").classList.add("hidden");
+  });
+
+  el("btn-reset").addEventListener("click", () => {
+    if (confirm("정말 처음부터(알 상태) 다시 시작할까요?")) {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    }
+  });
+}
+
+// 저장 및 불러오기
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(player));
+}
+
+function loadGame() {
+  const saved = localStorage.getItem(SAVE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      player = { ...player, ...parsed };
+    } catch (e) {
+      console.error("저장 데이터를 불러오지 못했습니다.", e);
+    }
+  }
+}
+
+init();

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ff6b35" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>용RPG - 알에서 최강의 용까지</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- 상단 헤더 -->
+    <header class="top-bar">
+      <div class="game-title">🐉 용RPG</div>
+      <div class="header-stats">
+        <span class="gold-badge">💰 <span id="gold-display">0</span>G</span>
+        <button id="btn-reset" class="icon-btn" title="처음부터 다시하기">🔄</button>
+      </div>
+    </header>
+
+    <!-- 스테이지 & 몬스터 선택 바 -->
+    <section class="stage-bar">
+      <button id="btn-prev-stage" class="stage-nav-btn">◀</button>
+      <div class="stage-info">
+        <div id="stage-name" class="stage-name">1단계: 평화로운 초원</div>
+        <div id="stage-sub" class="stage-sub">추천 레벨: Lv.1+</div>
+      </div>
+      <button id="btn-next-stage" class="stage-nav-btn">▶</button>
+    </section>
+
+    <!-- 전투 화면 -->
+    <main class="battle-arena" id="battle-arena">
+      <!-- 몬스터 영역 -->
+      <div class="character-card monster-card" id="monster-card">
+        <div class="name-row">
+          <span id="monster-name" class="char-name">초록 슬라임</span>
+          <span id="monster-lv" class="lv-tag">Lv.1</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-bg">
+            <div id="monster-hp-bar" class="bar-fill hp-fill" style="width: 100%;"></div>
+          </div>
+          <span id="monster-hp-text" class="bar-text">30 / 30</span>
+        </div>
+        <div class="sprite-area">
+          <div id="monster-sprite" class="sprite monster-sprite">🟢</div>
+          <div id="monster-dmg-popup" class="dmg-popup"></div>
+        </div>
+      </div>
+
+      <div class="vs-divider">⚔️ VS ⚔️</div>
+
+      <!-- 내 용(플레이어) 영역 -->
+      <div class="character-card player-card" id="player-card">
+        <div class="sprite-area">
+          <div id="player-sprite" class="sprite player-sprite">🥚</div>
+          <div id="player-dmg-popup" class="dmg-popup"></div>
+        </div>
+        <div class="name-row">
+          <span id="player-stage-title" class="char-name">신비한 알</span>
+          <span id="player-lv" class="lv-tag player-lv-tag">Lv.1</span>
+        </div>
+        <!-- HP 바 -->
+        <div class="bar-wrap">
+          <span class="bar-label">HP</span>
+          <div class="bar-bg">
+            <div id="player-hp-bar" class="bar-fill player-hp-fill" style="width: 100%;"></div>
+          </div>
+          <span id="player-hp-text" class="bar-text">50 / 50</span>
+        </div>
+        <!-- MP 바 -->
+        <div class="bar-wrap">
+          <span class="bar-label">MP</span>
+          <div class="bar-bg">
+            <div id="player-mp-bar" class="bar-fill mp-fill" style="width: 100%;"></div>
+          </div>
+          <span id="player-mp-text" class="bar-text">20 / 20</span>
+        </div>
+        <!-- EXP 바 -->
+        <div class="bar-wrap">
+          <span class="bar-label">EXP</span>
+          <div class="bar-bg">
+            <div id="player-exp-bar" class="bar-fill exp-fill" style="width: 0%;"></div>
+          </div>
+          <span id="player-exp-text" class="bar-text">0 / 20</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 전투 로그 -->
+    <section class="battle-log" id="battle-log">
+      <div class="log-entry">🥚 신비한 알이 모험을 시작합니다!</div>
+    </section>
+
+    <!-- 하단 조작 패널 (탭 전환: 전투 / 성장 상점) -->
+    <section class="controls-panel">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-tab="battle">⚔️ 전투</button>
+        <button class="tab-btn" data-tab="shop">🛒 강화 & 상점</button>
+        <button class="tab-btn" data-tab="dex">📖 진화 도감</button>
+      </div>
+
+      <!-- 전투 탭 -->
+      <div id="tab-battle" class="tab-content active">
+        <div class="action-grid">
+          <button id="btn-attack" class="action-btn attack-btn">
+            <span class="btn-icon">⚔️</span>
+            <span class="btn-label">공격하기</span>
+            <span class="btn-sub" id="atk-info">공격력 8</span>
+          </button>
+          <button id="btn-skill" class="action-btn skill-btn">
+            <span class="btn-icon">🔥</span>
+            <span class="btn-label" id="skill-name">껍질 박치기</span>
+            <span class="btn-sub" id="skill-cost">MP 8 소모</span>
+          </button>
+          <button id="btn-heal" class="action-btn heal-btn">
+            <span class="btn-icon">🧪</span>
+            <span class="btn-label">물약 마시기</span>
+            <span class="btn-sub">남은 개수: <span id="potion-count">3</span>개</span>
+          </button>
+          <button id="btn-rest" class="action-btn rest-btn">
+            <span class="btn-icon">💤</span>
+            <span class="btn-label">쉬기 (회복)</span>
+            <span class="btn-sub">회복 후 몬스터 턴</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 상점 탭 -->
+      <div id="tab-shop" class="tab-content">
+        <div class="shop-list">
+          <button id="btn-upgrade-atk" class="shop-item">
+            <div class="shop-info">
+              <div class="shop-title">🗡️ 발톱 & 이빨 강화 (+3 공격력)</div>
+              <div class="shop-desc">현재 공격력: <span id="shop-atk">8</span></div>
+            </div>
+            <span class="shop-price" id="price-atk">30G</span>
+          </button>
+          <button id="btn-upgrade-hp" class="shop-item">
+            <div class="shop-info">
+              <div class="shop-title">🛡️ 비늘 강화 (+15 최대 HP)</div>
+              <div class="shop-desc">현재 최대 HP: <span id="shop-hp">50</span></div>
+            </div>
+            <span class="shop-price" id="price-hp">30G</span>
+          </button>
+          <button id="btn-buy-potion" class="shop-item">
+            <div class="shop-info">
+              <div class="shop-title">🧪 체력 물약 1개 구매</div>
+              <div class="shop-desc">사용 시 HP 50% 회복</div>
+            </div>
+            <span class="shop-price">20G</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 진화 도감 탭 -->
+      <div id="tab-dex" class="tab-content">
+        <div id="dex-list" class="dex-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 레벨업 / 진화 축하 모달 -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div id="modal-emoji" class="modal-emoji">🎉</div>
+      <h2 id="modal-title" class="modal-title">레벨 업!</h2>
+      <p id="modal-desc" class="modal-desc">강해졌습니다!</p>
+      <button id="btn-modal-close" class="modal-close-btn">확인!</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
