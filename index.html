@@ -8,13 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>용RPG - 알에서 최강의 용까지</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=1.9" />
+  <link rel="stylesheet" href="style.css?v=2.0" />
 </head>
 <body>
   <div class="app-container">
     <!-- 상단 헤더 -->
     <header class="top-bar">
-      <div class="game-title">🐉 용RPG <span class="version-tag">v1.9</span></div>
+      <div class="game-title">🐉 용RPG <span class="version-tag">v2.0</span></div>
       <div class="header-stats">
         <span class="gold-badge">💰 <span id="gold-display">0</span>G</span>
         <button id="btn-sound" class="icon-btn" title="효과음 켜기/끄기">🔊</button>
@@ -30,6 +30,7 @@
         <div id="stage-sub" class="stage-sub">추천 레벨: Lv.1+</div>
       </div>
       <button id="btn-next-stage" class="stage-nav-btn">▶</button>
+      <button id="btn-exit-dungeon" class="exit-dungeon-btn hidden">나가기</button>
     </section>
 
     <!-- 전투 화면 -->
@@ -90,6 +91,8 @@
           </div>
           <span id="player-exp-text" class="bar-text">0 / 20</span>
         </div>
+        <!-- 파티원 표시 줄 -->
+        <div id="party-bar" class="party-bar hidden"></div>
       </div>
     </main>
 
@@ -102,8 +105,10 @@
     <section class="controls-panel">
       <div class="tab-buttons">
         <button class="tab-btn active" data-tab="battle">⚔️ 전투</button>
-        <button class="tab-btn" data-tab="shop">🛒 강화 & 상점</button>
-        <button class="tab-btn" data-tab="dex">📖 진화 도감</button>
+        <button class="tab-btn" data-tab="shop">🛒 상점</button>
+        <button class="tab-btn" data-tab="party">🤝 파티</button>
+        <button class="tab-btn" data-tab="dungeon">🏰 던전</button>
+        <button class="tab-btn" data-tab="dex">📖 도감</button>
       </div>
 
       <!-- 전투 탭 -->
@@ -157,6 +162,26 @@
             <span class="shop-price">20G</span>
           </button>
         </div>
+      </div>
+
+      <!-- 파티 탭 (친구 용 코드 공유 & 불러오기) -->
+      <div id="tab-party" class="tab-content">
+        <div class="party-panel">
+          <div class="party-share-row">
+            <button id="btn-copy-code" class="mini-btn share-btn">📤 내 용 코드 복사</button>
+            <button id="btn-sample-friend" class="mini-btn sample-btn">✨ 예시 친구 추가</button>
+          </div>
+          <div class="party-input-row">
+            <input id="input-friend-code" type="text" class="code-input" placeholder="친구의 용 코드를 붙여넣으세요!" />
+            <button id="btn-add-friend" class="mini-btn add-btn">추가</button>
+          </div>
+          <div id="party-list" class="party-list"></div>
+        </div>
+      </div>
+
+      <!-- 던전 탭 -->
+      <div id="tab-dungeon" class="tab-content">
+        <div id="dungeon-list" class="shop-list"></div>
       </div>
 
       <!-- 진화 도감 탭 -->
@@ -219,6 +244,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=1.9"></script>
+  <script src="game.js?v=2.0"></script>
 </body>
 </html>

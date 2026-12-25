@@ -79,6 +79,37 @@ const STAGES = [
   }
 ];
 
+// 2-1. 던전 데이터 (보상: 골드 + 경험치 + 물약, 동료 없음)
+const DUNGEONS = [
+  {
+    id: "slime_cave",
+    name: "🌿 슬라임 동굴",
+    recLv: 5,
+    rewardGold: 150,
+    rewardExp: 80,
+    rewardPotions: 2,
+    floors: [
+      { name: "동굴 슬라임", emoji: "🟢", lv: 5, hp: 70, atk: 10, exp: 25, gold: 30 },
+      { name: "독 슬라임", emoji: "🟣", lv: 7, hp: 105, atk: 13, exp: 35, gold: 45 },
+      { name: "👑 킹 슬라임 (보스)", emoji: "👑", lv: 9, hp: 190, atk: 18, exp: 70, gold: 90 }
+    ]
+  },
+  {
+    id: "fire_nest",
+    name: "🔥 불타는 용의 둥지",
+    recLv: 15,
+    rewardGold: 400,
+    rewardExp: 250,
+    rewardPotions: 3,
+    floors: [
+      { name: "불꽃 도마뱀", emoji: "🦎", lv: 15, hp: 220, atk: 24, exp: 90, gold: 90 },
+      { name: "화염 박쥐", emoji: "🦇", lv: 17, hp: 280, atk: 28, exp: 115, gold: 115 },
+      { name: "용암 정령", emoji: "🌋", lv: 19, hp: 350, atk: 33, exp: 140, gold: 140 },
+      { name: "👑 화염 거인 (보스)", emoji: "👹", lv: 22, hp: 560, atk: 42, exp: 240, gold: 260 }
+    ]
+  }
+];
+
 const SAVE_KEY = "yong_rpg_save_v1";
 
 // 3. 플레이어 상태
@@ -97,8 +128,11 @@ let player = {
   potions: 3,
   stageIdx: 0,
   atkUpgradeCount: 0,
-  hpUpgradeCount: 0
+  hpUpgradeCount: 0,
+  party: [] // 친구 용 파티 (최대 2마리)
 };
+
+let activeDungeon = null; // { dungeon, floorIdx }
 
 let currentMonster = null;
 let isBusy = false; // 애니메이션 중 중복 클릭 방지
@@ -324,6 +358,13 @@ function getEvolution(lv = player.lv) {
 
 // 몬스터 등장시키기
 function spawnMonster() {
+  if (activeDungeon) {
+    const floorMonster = activeDungeon.dungeon.floors[activeDungeon.floorIdx];
+    currentMonster = { ...floorMonster, maxHp: floorMonster.hp };
+    addLog(`🏰 ${activeDungeon.dungeon.name} (${activeDungeon.floorIdx + 1}/${activeDungeon.dungeon.floors.length}층) - ${currentMonster.emoji} ${currentMonster.name} 등장!`);
+    return;
+  }
+
   const stage = STAGES[player.stageIdx];
   const template = stage.monsters[Math.floor(Math.random() * stage.monsters.length)];
 
@@ -357,12 +398,24 @@ function renderAll() {
   const evo = getEvolution();
   const stage = STAGES[player.stageIdx];
 
-  // 상단 & 스테이지
+  // 상단 & 스테이지 (던전 진행 중인지에 따라 다르게 표시)
   el("gold-display").textContent = player.gold;
-  el("stage-name").textContent = stage.name;
-  el("stage-sub").textContent = `추천 레벨: Lv.${stage.recLv}+`;
-  el("btn-prev-stage").disabled = player.stageIdx === 0;
-  el("btn-next-stage").disabled = player.stageIdx === STAGES.length - 1;
+  if (activeDungeon) {
+    const d = activeDungeon.dungeon;
+    el("stage-name").textContent = `🏰 ${d.name} (${activeDungeon.floorIdx + 1}/${d.floors.length}층)`;
+    el("stage-sub").textContent = `보스 클리어 시 +${d.rewardGold}G!`;
+    el("btn-prev-stage").classList.add("hidden");
+    el("btn-next-stage").classList.add("hidden");
+    el("btn-exit-dungeon").classList.remove("hidden");
+  } else {
+    el("stage-name").textContent = stage.name;
+    el("stage-sub").textContent = `추천 레벨: Lv.${stage.recLv}+`;
+    el("btn-prev-stage").classList.remove("hidden");
+    el("btn-next-stage").classList.remove("hidden");
+    el("btn-exit-dungeon").classList.add("hidden");
+    el("btn-prev-stage").disabled = player.stageIdx === 0;
+    el("btn-next-stage").disabled = player.stageIdx === STAGES.length - 1;
+  }
 
   // 몬스터
   el("monster-name").textContent = currentMonster.name;
@@ -406,7 +459,95 @@ function renderAll() {
   el("price-hp").textContent = `${hpPrice}G`;
 
   renderDex();
+  renderParty();
+  renderDungeons();
   saveGame();
+}
+
+function renderParty() {
+  const bar = el("party-bar");
+  const list = el("party-list");
+  if (!player.party) player.party = [];
+
+  if (player.party.length === 0) {
+    bar.classList.add("hidden");
+    list.innerHTML = `<div class="shop-desc">아직 파티에 친구 용이 없어요! (최대 2마리)</div>`;
+    return;
+  }
+
+  bar.classList.remove("hidden");
+  bar.innerHTML = player.party
+    .map((m) => `<span class="party-chip">${m.emoji} ${m.name}(Lv.${m.lv})</span>`)
+    .join("");
+
+  list.innerHTML = "";
+  player.party.forEach((m, idx) => {
+    const row = document.createElement("div");
+    row.className = "party-member-card";
+    row.innerHTML = `
+      <span>${m.emoji} <b>${m.name}</b> (Lv.${m.lv} · 공격력 ${m.atk})</span>
+      <button class="mini-btn remove-btn" data-idx="${idx}">내보내기</button>
+    `;
+    row.querySelector("button").addEventListener("click", () => {
+      player.party.splice(idx, 1);
+      addLog(`👋 ${m.name}이(가) 파티에서 나갔어요.`);
+      renderAll();
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderDungeons() {
+  const list = el("dungeon-list");
+  list.innerHTML = "";
+  DUNGEONS.forEach((d) => {
+    const btn = document.createElement("button");
+    btn.className = "shop-item";
+    btn.innerHTML = `
+      <div class="shop-info">
+        <div class="shop-title">${d.name} (${d.floors.length}층)</div>
+        <div class="shop-desc">추천 Lv.${d.recLv}+ · 보상: ${d.rewardGold}G, ${d.rewardExp}EXP, 물약+${d.rewardPotions}</div>
+      </div>
+      <span class="shop-price">${activeDungeon && activeDungeon.dungeon.id === d.id ? "진행중" : "도전!"}</span>
+    `;
+    btn.addEventListener("click", () => enterDungeon(d));
+    list.appendChild(btn);
+  });
+}
+
+function enterDungeon(dungeon) {
+  if (isBusy) return;
+  activeDungeon = { dungeon, floorIdx: 0 };
+  addLog(`🏰 ${dungeon.name}에 입장했어요!`, "important");
+  spawnMonster();
+  renderAll();
+  // 전투 탭으로 자동 이동
+  document.querySelector('.tab-btn[data-tab="battle"]').click();
+}
+
+function exitDungeon() {
+  if (!activeDungeon || isBusy) return;
+  addLog(`🏃 ${activeDungeon.dungeon.name}에서 나왔어요.`);
+  activeDungeon = null;
+  spawnMonster();
+  renderAll();
+}
+
+function addFriendToParty(friend) {
+  if (!player.party) player.party = [];
+  if (player.party.length >= 2) {
+    addLog("🤝 파티는 최대 2마리까지만 함께할 수 있어요!", "danger");
+    return;
+  }
+  player.party.push({
+    name: String(friend.name).slice(0, 16),
+    emoji: friend.emoji || "🐉",
+    lv: Number(friend.lv) || 1,
+    atk: Number(friend.atk) || 8
+  });
+  addLog(`🤝 ${friend.emoji || "🐉"} ${friend.name}(이)가 파티에 합류했어요!`, "important");
+  playHealSound();
+  renderAll();
 }
 
 function renderDex() {
@@ -505,6 +646,18 @@ function playerAttack(isSkill) {
       playAttackSound();
     }
     showPopup("monster-dmg-popup", `-${dmg}`, isSkill ? "#ff9f43" : "#ffdd59");
+
+    // 파티원(친구 용) 협동 추가 공격!
+    if (currentMonster.hp > 0 && player.party && player.party.length > 0) {
+      let partyTotal = 0;
+      player.party.forEach((m) => {
+        const pDmg = Math.max(1, Math.round(m.atk * 0.7));
+        partyTotal += pDmg;
+      });
+      currentMonster.hp -= partyTotal;
+      addLog(`🤝 친구 용들의 협동 공격! +${partyTotal} 데미지!`, "important");
+    }
+
     renderAll();
 
     if (currentMonster.hp <= 0) {
@@ -523,6 +676,25 @@ function handleMonsterDefeated() {
   player.gold += goldGain;
 
   addLog(`🎉 ${currentMonster.name} 처치! (+${expGain} EXP, +${goldGain}G)`, "important");
+
+  if (activeDungeon) {
+    activeDungeon.floorIdx += 1;
+    if (activeDungeon.floorIdx >= activeDungeon.dungeon.floors.length) {
+      const d = activeDungeon.dungeon;
+      player.gold += d.rewardGold;
+      player.exp += d.rewardExp;
+      player.potions += d.rewardPotions;
+      playLevelUpSound(true);
+      showModal(
+        "🏆",
+        `${d.name} 클리어!`,
+        `축하해요! 보스를 물리쳤어요!\n보상: +${d.rewardGold}G, +${d.rewardExp} EXP, 물약 +${d.rewardPotions}개!`
+      );
+      addLog(`🏆 ${d.name} 클리어! 특별 보상을 받았어요!`, "important");
+      activeDungeon = null;
+    }
+  }
+
   checkLevelUp();
 
   setTimeout(() => {
@@ -622,7 +794,12 @@ function monsterTurn() {
     if (player.hp <= 0) {
       player.hp = player.maxHp;
       player.mp = player.maxMp;
-      addLog(`😵 쓰러졌지만 안전한 둥지에서 체력을 회복했어요!`, "danger");
+      if (activeDungeon) {
+        addLog(`😵 ${activeDungeon.dungeon.name}에서 쓰러져 둥지로 돌아왔어요!`, "danger");
+        activeDungeon = null;
+      } else {
+        addLog(`😵 쓰러졌지만 안전한 둥지에서 체력을 회복했어요!`, "danger");
+      }
       showModal("💫", "잠깐 휴식!", "체력이 0이 되어 둥지로 돌아왔어요.\n체력과 마나가 모두 회복되었습니다!");
       spawnMonster();
     }
@@ -758,6 +935,45 @@ function setupButtons() {
       playHealSound();
       renderAll();
     });
+  });
+
+  el("btn-exit-dungeon").addEventListener("click", exitDungeon);
+
+  el("btn-copy-code").addEventListener("click", () => {
+    const evo = getEvolution();
+    const payload = { name: evo.name, emoji: evo.emoji, lv: player.lv, atk: player.atk };
+    const code = "YONG-" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    el("input-friend-code").value = code;
+    addLog(`📤 내 용 코드를 만들었어요! 친구에게 보내보세요!`, "important");
+  });
+
+  el("btn-sample-friend").addEventListener("click", () => {
+    const samples = [
+      { name: "친구의 아기 화염룡", emoji: "🐣", lv: 8, atk: 18 },
+      { name: "친구의 빙하 드래곤", emoji: "🦕", lv: 18, atk: 35 }
+    ];
+    const pick = samples[player.party.length % samples.length];
+    addFriendToParty(pick);
+  });
+
+  el("btn-add-friend").addEventListener("click", () => {
+    const raw = el("input-friend-code").value.trim();
+    if (!raw.startsWith("YONG-")) {
+      addLog("❌ 올바른 용 코드(YONG-...)가 아니에요!", "danger");
+      return;
+    }
+    try {
+      const json = decodeURIComponent(escape(atob(raw.slice(5))));
+      const data = JSON.parse(json);
+      if (!data.name || !data.atk) throw new Error("invalid");
+      addFriendToParty(data);
+      el("input-friend-code").value = "";
+    } catch (e) {
+      addLog("❌ 용 코드를 읽을 수 없어요!", "danger");
+    }
   });
 
   el("btn-sound").addEventListener("click", () => {

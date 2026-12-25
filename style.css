@@ -382,19 +382,19 @@ html, body {
 
 .tab-buttons {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
   margin-bottom: 8px;
 }
 
 .tab-btn {
-  padding: 7px 4px;
+  padding: 7px 2px;
   border: none;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.07);
   color: #a4b0be;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.74rem;
   cursor: pointer;
 }
 
@@ -584,6 +584,91 @@ html, body {
   font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+.exit-dungeon-btn {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #ff4757;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.party-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.party-chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(112, 161, 255, 0.16);
+  border: 1px solid rgba(112, 161, 255, 0.4);
+  color: #dfe4ea;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.party-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 146px;
+  overflow-y: auto;
+}
+
+.party-share-row, .party-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.code-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.78rem;
+  user-select: text;
+}
+
+.mini-btn {
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.share-btn  { flex: 1; background: #3742fa; }
+.sample-btn { flex: 1; background: #2ed573; color: #141426; }
+.add-btn    { background: #ff6b35; }
+.remove-btn { background: #ff4757; padding: 4px 8px; }
+
+.party-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.party-member-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.78rem;
 }
 
 .hidden {
