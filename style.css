@@ -242,23 +242,66 @@ html, body {
 }
 
 .lunge-up {
-  animation: lungeUp 0.25s ease !important;
+  animation: lungeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 @keyframes lungeUp {
-  0% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-14px) scale(1.15); }
-  100% { transform: translateY(0) scale(1); }
+  0%   { transform: translateY(0) scale(1) rotate(0deg); }
+  35%  { transform: translateY(6px) scale(0.9) rotate(-8deg); }
+  65%  { transform: translateY(-34px) scale(1.28) rotate(8deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+.lunge-skill {
+  animation: lungeSkill 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes lungeSkill {
+  0%   { transform: translateY(0) scale(1); filter: brightness(1); }
+  30%  { transform: translateY(8px) scale(0.88); filter: brightness(1.4) drop-shadow(0 0 12px #ff9f43); }
+  65%  { transform: translateY(-42px) scale(1.4); filter: brightness(1.6) drop-shadow(0 0 18px #ff6b35); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
 }
 
 .lunge-down {
-  animation: lungeDown 0.25s ease !important;
+  animation: lungeDown 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 @keyframes lungeDown {
-  0% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(14px) scale(1.15); }
-  100% { transform: translateY(0) scale(1); }
+  0%   { transform: translateY(0) scale(1) rotate(0deg); }
+  35%  { transform: translateY(-6px) scale(0.92); }
+  65%  { transform: translateY(32px) scale(1.25) rotate(-8deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+.hit-fx {
+  position: absolute;
+  font-size: 2.6rem;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hit-fx.burst {
+  animation: fxBurst 0.45s ease-out forwards;
+}
+
+@keyframes fxBurst {
+  0%   { opacity: 1; transform: scale(0.4) rotate(-20deg); }
+  50%  { opacity: 1; transform: scale(1.35) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.7) rotate(25deg); }
+}
+
+.arena-shake {
+  animation: arenaShake 0.32s ease;
+}
+
+@keyframes arenaShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-5px, 3px); }
+  40% { transform: translate(5px, -3px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(4px, 2px); }
 }
 
 .dmg-popup {

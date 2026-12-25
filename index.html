@@ -17,6 +17,7 @@
       <div class="game-title">🐉 용RPG</div>
       <div class="header-stats">
         <span class="gold-badge">💰 <span id="gold-display">0</span>G</span>
+        <button id="btn-sound" class="icon-btn" title="효과음 켜기/끄기">🔊</button>
         <button id="btn-reset" class="icon-btn" title="처음부터 다시하기">🔄</button>
       </div>
     </header>
@@ -47,6 +48,7 @@
         </div>
         <div class="sprite-area">
           <div id="monster-sprite" class="sprite monster-sprite">🟢</div>
+          <div id="monster-fx" class="hit-fx"></div>
           <div id="monster-dmg-popup" class="dmg-popup"></div>
         </div>
       </div>
@@ -57,6 +59,7 @@
       <div class="character-card player-card" id="player-card">
         <div class="sprite-area">
           <div id="player-sprite" class="sprite player-sprite">🥚</div>
+          <div id="player-fx" class="hit-fx"></div>
           <div id="player-dmg-popup" class="dmg-popup"></div>
         </div>
         <div class="name-row">

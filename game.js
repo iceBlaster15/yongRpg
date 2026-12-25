@@ -77,6 +77,72 @@ let player = {
 
 let currentMonster = null;
 let isBusy = false; // 애니메이션 중 중복 클릭 방지
+let soundEnabled = true;
+let audioCtx = null;
+
+// Web Audio API로 효과음 만들기 (외부 파일 없이 스마트폰에서도 바로 소리나요!)
+function getAudioCtx() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTone(freqStart, freqEnd, duration, type = "square", gainVal = 0.14, delay = 0) {
+  if (!soundEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freqStart, now);
+  if (freqEnd !== freqStart) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+  }
+  gain.gain.setValueAtTime(gainVal, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function playAttackSound() {
+  playTone(320, 90, 0.12, "sawtooth", 0.15, 0);
+  playTone(180, 60, 0.1, "square", 0.12, 0.04);
+}
+
+function playSkillSound() {
+  playTone(220, 660, 0.14, "sawtooth", 0.14, 0);
+  playTone(520, 110, 0.25, "square", 0.16, 0.1);
+}
+
+function playMonsterHitSound() {
+  playTone(150, 55, 0.15, "triangle", 0.18, 0);
+}
+
+function playHealSound() {
+  playTone(523.25, 659.25, 0.1, "sine", 0.12, 0);
+  playTone(659.25, 783.99, 0.14, "sine", 0.12, 0.09);
+}
+
+function playLevelUpSound(isEvolution = false) {
+  const notes = isEvolution
+    ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+    : [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq, idx) => {
+    playTone(freq, freq, idx === notes.length - 1 ? 0.35 : 0.11, "triangle", 0.16, idx * 0.1);
+  });
+}
 
 // DOM 요소 가져오기
 const el = (id) => document.getElementById(id);
@@ -227,9 +293,26 @@ function showPopup(targetId, text, color = "#ffdd59") {
 
 function animateSprite(spriteId, animClass) {
   const sprite = el(spriteId);
-  sprite.classList.remove("shake", "lunge-up", "lunge-down");
+  sprite.classList.remove("shake", "lunge-up", "lunge-skill", "lunge-down");
   void sprite.offsetWidth;
   sprite.classList.add(animClass);
+}
+
+function showHitFx(fxId, emoji) {
+  const fx = el(fxId);
+  if (!fx) return;
+  fx.textContent = emoji;
+  fx.classList.remove("burst");
+  void fx.offsetWidth;
+  fx.classList.add("burst");
+}
+
+function shakeArena() {
+  const arena = el("battle-arena");
+  if (!arena) return;
+  arena.classList.remove("arena-shake");
+  void arena.offsetWidth;
+  arena.classList.add("arena-shake");
 }
 
 // 플레이어 공격 (일반 / 스킬)
@@ -250,10 +333,17 @@ function playerAttack(isSkill) {
   isBusy = true;
   renderAll();
 
-  animateSprite("player-sprite", "lunge-up");
+  animateSprite("player-sprite", isSkill ? "lunge-skill" : "lunge-up");
   setTimeout(() => {
     currentMonster.hp -= dmg;
     animateSprite("monster-sprite", "shake");
+    showHitFx("monster-fx", isSkill ? "🔥" : "💥");
+    if (isSkill) {
+      playSkillSound();
+      shakeArena();
+    } else {
+      playAttackSound();
+    }
     showPopup("monster-dmg-popup", `-${dmg}`, isSkill ? "#ff9f43" : "#ffdd59");
     renderAll();
 
@@ -262,7 +352,7 @@ function playerAttack(isSkill) {
     } else {
       setTimeout(monsterTurn, 420);
     }
-  }, 200);
+  }, 220);
 }
 
 // 몬스터 처치!
@@ -307,6 +397,7 @@ function checkLevelUp() {
   if (leveledUp) {
     const newEvo = getEvolution(player.lv);
     if (newEvo.name !== prevEvo.name) {
+      playLevelUpSound(true);
       showModal(
         newEvo.emoji,
         `진화 성공! ${newEvo.name}!`,
@@ -314,6 +405,7 @@ function checkLevelUp() {
       );
       addLog(`✨ 축하합니다! ${newEvo.name}(으)로 진화했습니다!`, "important");
     } else {
+      playLevelUpSound(false);
       showModal(
         "🎉",
         `레벨 업! (Lv.${player.lv})`,
@@ -332,6 +424,8 @@ function monsterTurn() {
   setTimeout(() => {
     player.hp -= dmg;
     animateSprite("player-sprite", "shake");
+    showHitFx("player-fx", "💢");
+    playMonsterHitSound();
     showPopup("player-dmg-popup", `-${dmg}`, "#ff4757");
     addLog(`💥 ${currentMonster.name}의 공격! ${dmg} 데미지를 입었다!`, "danger");
 
@@ -354,6 +448,7 @@ function usePotion() {
   const heal = Math.round(player.maxHp * 0.5);
   player.potions -= 1;
   player.hp = Math.min(player.maxHp, player.hp + heal);
+  playHealSound();
   showPopup("player-dmg-popup", `+${heal} HP`, "#2ed573");
   addLog(`🧪 물약을 마셔 HP를 ${heal} 회복했다!`);
   renderAll();
@@ -366,6 +461,7 @@ function restAction() {
   const mpHeal = Math.max(4, Math.round(player.maxMp * 0.35));
   player.hp = Math.min(player.maxHp, player.hp + hpHeal);
   player.mp = Math.min(player.maxMp, player.mp + mpHeal);
+  playHealSound();
   showPopup("player-dmg-popup", `+${hpHeal} HP`, "#70a1ff");
   addLog(`💤 잠시 숨을 고르며 HP +${hpHeal}, MP +${mpHeal} 회복!`);
 
@@ -456,6 +552,12 @@ function setupButtons() {
 
   el("btn-modal-close").addEventListener("click", () => {
     el("modal-overlay").classList.add("hidden");
+  });
+
+  el("btn-sound").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    el("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+    if (soundEnabled) playHealSound();
   });
 
   el("btn-reset").addEventListener("click", () => {
