@@ -36,10 +36,23 @@ html, body {
 }
 
 .game-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 1.15rem;
   font-weight: 800;
   color: #ff9f43;
   letter-spacing: -0.5px;
+}
+
+.version-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #dfe4ea;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 2px 6px;
+  border-radius: 6px;
+  letter-spacing: 0;
 }
 
 .header-stats {
