@@ -84,6 +84,7 @@ const SAVE_KEY = "yong_rpg_save_v1";
 // 3. 플레이어 상태
 let player = {
   eggType: "fire",
+  eggChosen: false,
   lv: 1,
   exp: 0,
   nextExp: 20,
@@ -297,12 +298,12 @@ function playLevelUpSound(isEvolution = false) { playSfx(isEvolution ? "evo" : "
 const el = (id) => document.getElementById(id);
 
 function init() {
-  const hasSave = loadGame();
+  loadGame();
   spawnMonster();
   setupTabs();
   setupButtons();
   renderAll();
-  if (!hasSave) {
+  if (!player.eggChosen) {
     el("egg-select-overlay").classList.remove("hidden");
   }
 }
@@ -386,6 +387,7 @@ function renderAll() {
 
   // 전투 버튼 정보
   el("atk-info").textContent = `공격력 ${player.atk}`;
+  el("skill-icon").textContent = evo.skillFx || "🔥";
   el("skill-name").textContent = evo.skillName;
   el("skill-cost").textContent = `MP ${evo.skillCost} 소모`;
   el("potion-count").textContent = player.potions;
@@ -749,6 +751,7 @@ function setupButtons() {
   document.querySelectorAll(".egg-choice").forEach((btn) => {
     btn.addEventListener("click", () => {
       player.eggType = btn.dataset.egg;
+      player.eggChosen = true;
       el("egg-select-overlay").classList.add("hidden");
       const evo = getEvolution();
       addLog(`🥚 '${evo.name}'을(를) 선택했어요! 최강의 용이 되어보자!`, "important");
@@ -778,6 +781,7 @@ function setupButtons() {
 
 // 저장 및 불러오기
 function saveGame() {
+  if (!player.eggChosen) return;
   localStorage.setItem(SAVE_KEY, JSON.stringify(player));
 }
 

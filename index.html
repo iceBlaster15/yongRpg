@@ -8,13 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>용RPG - 알에서 최강의 용까지</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=1.9" />
 </head>
 <body>
   <div class="app-container">
     <!-- 상단 헤더 -->
     <header class="top-bar">
-      <div class="game-title">🐉 용RPG <span class="version-tag">v1.8</span></div>
+      <div class="game-title">🐉 용RPG <span class="version-tag">v1.9</span></div>
       <div class="header-stats">
         <span class="gold-badge">💰 <span id="gold-display">0</span>G</span>
         <button id="btn-sound" class="icon-btn" title="효과음 켜기/끄기">🔊</button>
@@ -115,7 +115,7 @@
             <span class="btn-sub" id="atk-info">공격력 8</span>
           </button>
           <button id="btn-skill" class="action-btn skill-btn">
-            <span class="btn-icon">🔥</span>
+            <span class="btn-icon" id="skill-icon">🔥</span>
             <span class="btn-label" id="skill-name">껍질 박치기</span>
             <span class="btn-sub" id="skill-cost">MP 8 소모</span>
           </button>
@@ -219,6 +219,6 @@
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=1.9"></script>
 </body>
 </html>
