@@ -79,6 +79,55 @@ let currentMonster = null;
 let isBusy = false; // 애니메이션 중 중복 클릭 방지
 let soundEnabled = true;
 let audioCtx = null;
+let bgmTimer = null;
+let bgmStep = 0;
+
+// 모험 RPG 느낌의 배경음악 멜로디 (주파수 Hz, 0은 쉼표)
+const BGM_MELODY = [
+  523.25, 659.25, 783.99, 659.25,  880.00, 783.99, 659.25, 523.25,
+  587.33, 659.25, 698.46, 587.33,  659.25, 523.25, 587.33, 0,
+  523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 523.25,
+  587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
+];
+const BGM_BASS = [
+  130.81, 0, 196.00, 0,  174.61, 0, 130.81, 0,
+  146.83, 0, 196.00, 0,  130.81, 0, 196.00, 0,
+  130.81, 0, 196.00, 0,  174.61, 0, 130.81, 0,
+  146.83, 0, 196.00, 0,  130.81, 0, 130.81, 0
+];
+
+function startBgm() {
+  if (!soundEnabled || bgmTimer) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  bgmTimer = setInterval(() => {
+    if (!soundEnabled || document.hidden) return;
+    const c = getAudioCtx();
+    if (!c || c.state !== "running") return;
+
+    const mel = BGM_MELODY[bgmStep % BGM_MELODY.length];
+    const bass = BGM_BASS[bgmStep % BGM_BASS.length];
+    if (mel > 0) playTone(mel, mel, 0.19, "triangle", 0.04, 0);
+    if (bass > 0) playTone(bass, bass, 0.24, "sine", 0.035, 0);
+    bgmStep += 1;
+  }, 220);
+}
+
+function stopBgm() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopBgm();
+  } else if (soundEnabled && audioCtx) {
+    startBgm();
+  }
+});
 
 // Web Audio API로 효과음 만들기 (외부 파일 없이 스마트폰에서도 바로 소리나요!)
 function getAudioCtx() {
@@ -107,6 +156,7 @@ function unlockAudio() {
   } catch (e) {
     // 무시
   }
+  if (soundEnabled) startBgm();
 }
 
 ["touchstart", "pointerdown", "click"].forEach((evt) => {
@@ -577,7 +627,13 @@ function setupButtons() {
   el("btn-sound").addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     el("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
-    if (soundEnabled) playHealSound();
+    if (soundEnabled) {
+      unlockAudio();
+      startBgm();
+      playHealSound();
+    } else {
+      stopBgm();
+    }
   });
 
   el("btn-reset").addEventListener("click", () => {
