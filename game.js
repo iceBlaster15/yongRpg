@@ -78,164 +78,171 @@ let player = {
 let currentMonster = null;
 let isBusy = false; // 애니메이션 중 중복 클릭 방지
 let soundEnabled = true;
-let audioCtx = null;
-let bgmTimer = null;
-let bgmStep = 0;
 
-// 모험 RPG 느낌의 배경음악 멜로디 (주파수 Hz, 0은 쉼표)
-const BGM_MELODY = [
-  523.25, 659.25, 783.99, 659.25,  880.00, 783.99, 659.25, 523.25,
-  587.33, 659.25, 698.46, 587.33,  659.25, 523.25, 587.33, 0,
-  523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 523.25,
-  587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
-];
-const BGM_BASS = [
-  261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
-  293.66, 0, 196.00, 0,  261.63, 0, 196.00, 0,
-  261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
-  293.66, 0, 196.00, 0,  261.63, 0, 261.63, 0
-];
+// ==========================================
+// HTML5 <audio> WAV 생성기 (모바일 호환성 100%!)
+// ==========================================
+const SAMPLE_RATE = 22050;
+let bgmAudio = null;
+const sfxUrls = {};
+let audioInitialized = false;
 
-let audioUnlocked = false;
+function encodeWav(samples) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+}
+
+function addToneToBuffer(buf, startSec, durSec, freqStart, freqEnd, wave = "triangle", vol = 0.3) {
+  const startIdx = Math.floor(startSec * SAMPLE_RATE);
+  const len = Math.floor(durSec * SAMPLE_RATE);
+  let phase = 0;
+  for (let i = 0; i < len && startIdx + i < buf.length; i++) {
+    const t = i / len;
+    const freq = freqStart + (freqEnd - freqStart) * t;
+    phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+    let sample = 0;
+    if (wave === "sine") {
+      sample = Math.sin(phase);
+    } else if (wave === "square") {
+      sample = Math.sin(phase) >= 0 ? 1 : -1;
+    } else if (wave === "sawtooth") {
+      sample = 2 * ((phase / (2 * Math.PI)) % 1) - 1;
+    } else {
+      sample = (2 / Math.PI) * Math.asin(Math.sin(phase));
+    }
+    const env = 1 - t; // 부드러운 감쇠
+    buf[startIdx + i] += sample * vol * env;
+  }
+}
+
+function buildAllAudio() {
+  if (audioInitialized) return;
+  audioInitialized = true;
+
+  // 1. 배경음악 (32스텝 루프)
+  const stepSec = 0.22;
+  const melody = [
+    523.25, 659.25, 783.99, 659.25,  880.00, 783.99, 659.25, 523.25,
+    587.33, 659.25, 698.46, 587.33,  659.25, 523.25, 587.33, 0,
+    523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 523.25,
+    587.33, 698.46, 659.25, 587.33,  523.25, 0,      523.25, 0
+  ];
+  const bass = [
+    261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+    293.66, 0, 196.00, 0,  261.63, 0, 196.00, 0,
+    261.63, 0, 196.00, 0,  220.00, 0, 261.63, 0,
+    293.66, 0, 196.00, 0,  261.63, 0, 261.63, 0
+  ];
+  const bgmBuf = new Float32Array(Math.floor(melody.length * stepSec * SAMPLE_RATE));
+  melody.forEach((f, idx) => {
+    if (f > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.2, f, f, "triangle", 0.22);
+    if (bass[idx] > 0) addToneToBuffer(bgmBuf, idx * stepSec, 0.24, bass[idx], bass[idx], "sine", 0.16);
+  });
+  bgmAudio = new Audio(encodeWav(bgmBuf));
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.55;
+
+  // 2. 공격 효과음
+  const atkBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
+  addToneToBuffer(atkBuf, 0, 0.12, 340, 90, "sawtooth", 0.45);
+  addToneToBuffer(atkBuf, 0.03, 0.11, 200, 60, "square", 0.35);
+  sfxUrls.attack = encodeWav(atkBuf);
+
+  // 3. 스킬 효과음
+  const skillBuf = new Float32Array(Math.floor(0.35 * SAMPLE_RATE));
+  addToneToBuffer(skillBuf, 0, 0.15, 220, 660, "sawtooth", 0.4);
+  addToneToBuffer(skillBuf, 0.1, 0.24, 540, 110, "square", 0.45);
+  sfxUrls.skill = encodeWav(skillBuf);
+
+  // 4. 몬스터 피격음
+  const hitBuf = new Float32Array(Math.floor(0.16 * SAMPLE_RATE));
+  addToneToBuffer(hitBuf, 0, 0.15, 160, 55, "triangle", 0.5);
+  sfxUrls.hit = encodeWav(hitBuf);
+
+  // 5. 회복음
+  const healBuf = new Float32Array(Math.floor(0.25 * SAMPLE_RATE));
+  addToneToBuffer(healBuf, 0, 0.1, 523.25, 659.25, "sine", 0.4);
+  addToneToBuffer(healBuf, 0.09, 0.15, 659.25, 783.99, "sine", 0.4);
+  sfxUrls.heal = encodeWav(healBuf);
+
+  // 6. 레벨업 / 진화음
+  const lvNotes = [523.25, 659.25, 783.99, 1046.5];
+  const lvBuf = new Float32Array(Math.floor(0.7 * SAMPLE_RATE));
+  lvNotes.forEach((f, idx) => addToneToBuffer(lvBuf, idx * 0.1, idx === 3 ? 0.35 : 0.12, f, f, "triangle", 0.45));
+  sfxUrls.levelUp = encodeWav(lvBuf);
+
+  const evoNotes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+  const evoBuf = new Float32Array(Math.floor(0.85 * SAMPLE_RATE));
+  evoNotes.forEach((f, idx) => addToneToBuffer(evoBuf, idx * 0.1, idx === 4 ? 0.4 : 0.12, f, f, "triangle", 0.45));
+  sfxUrls.evo = encodeWav(evoBuf);
+}
 
 function startBgm() {
-  if (!soundEnabled || bgmTimer) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-
-  bgmTimer = setInterval(() => {
-    if (!soundEnabled || document.hidden) return;
-    const c = getAudioCtx();
-    if (!c || c.state !== "running") return;
-
-    const mel = BGM_MELODY[bgmStep % BGM_MELODY.length];
-    const bass = BGM_BASS[bgmStep % BGM_BASS.length];
-    if (mel > 0) playTone(mel, mel, 0.19, "triangle", 0.10, 0);
-    if (bass > 0) playTone(bass, bass, 0.22, "sine", 0.07, 0);
-    bgmStep += 1;
-  }, 220);
+  if (!soundEnabled) return;
+  buildAllAudio();
+  if (bgmAudio && bgmAudio.paused && !document.hidden) {
+    bgmAudio.play().catch(() => {});
+  }
 }
 
 function stopBgm() {
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
+  if (bgmAudio && !bgmAudio.paused) {
+    bgmAudio.pause();
   }
+}
+
+function playSfx(name) {
+  if (!soundEnabled) return;
+  buildAllAudio();
+  const url = sfxUrls[name];
+  if (!url) return;
+  const audio = new Audio(url);
+  audio.volume = 0.85;
+  audio.play().catch(() => {});
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stopBgm();
-  } else if (soundEnabled && audioCtx) {
+  } else if (soundEnabled && audioInitialized) {
     startBgm();
   }
 });
 
-// Web Audio API로 효과음 만들기 (외부 파일 없이 스마트폰에서도 바로 소리나요!)
-function getAudioCtx() {
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      audioCtx = new AudioContextClass();
-    }
-  }
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
-}
-
-// 스마트폰(안드로이드/아이폰)은 click/touchend 순간에 오디오 잠금을 풀어야 소리가 나요!
-function unlockAudio() {
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-
-  if (!audioUnlocked) {
-    audioUnlocked = true;
-    // HTML5 오디오 채널도 함께 깨워서 핸드폰 스피커 출력 활성화
-    try {
-      const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-      const a = new Audio(silentWav);
-      a.volume = 0.01;
-      a.play().catch(() => {});
-    } catch (e) {
-      // 무시
-    }
-  }
-
-  try {
-    const buffer = ctx.createBuffer(1, 1, 22050);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.start(0);
-  } catch (e) {
-    // 무시
-  }
-  if (soundEnabled) startBgm();
-}
-
-["touchend", "pointerup", "click"].forEach((evt) => {
-  document.addEventListener(evt, unlockAudio, { passive: true });
+// 첫 터치/클릭 시 배경음악 자동 시작
+["click", "touchend"].forEach((evt) => {
+  document.addEventListener(evt, () => {
+    if (soundEnabled) startBgm();
+  }, { passive: true });
 });
 
-function playTone(freqStart, freqEnd, duration, type = "square", gainVal = 0.25, delay = 0) {
-  if (!soundEnabled) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-
-  const scheduleTone = () => {
-    const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-    }
-    gain.gain.setValueAtTime(gainVal, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration);
-  };
-
-  if (ctx.state === "suspended") {
-    ctx.resume().then(scheduleTone).catch(() => {});
-  } else {
-    scheduleTone();
-  }
-}
-
-function playAttackSound() {
-  playTone(320, 90, 0.12, "sawtooth", 0.28, 0);
-  playTone(180, 60, 0.1, "square", 0.22, 0.04);
-}
-
-function playSkillSound() {
-  playTone(220, 660, 0.14, "sawtooth", 0.26, 0);
-  playTone(520, 110, 0.25, "square", 0.28, 0.1);
-}
-
-function playMonsterHitSound() {
-  playTone(150, 55, 0.15, "triangle", 0.30, 0);
-}
-
-function playHealSound() {
-  playTone(523.25, 659.25, 0.1, "sine", 0.22, 0);
-  playTone(659.25, 783.99, 0.14, "sine", 0.22, 0.09);
-}
-
-function playLevelUpSound(isEvolution = false) {
-  const notes = isEvolution
-    ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
-    : [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, idx) => {
-    playTone(freq, freq, idx === notes.length - 1 ? 0.35 : 0.11, "triangle", 0.26, idx * 0.1);
-  });
-}
+function playAttackSound() { playSfx("attack"); }
+function playSkillSound() { playSfx("skill"); }
+function playMonsterHitSound() { playSfx("hit"); }
+function playHealSound() { playSfx("heal"); }
+function playLevelUpSound(isEvolution = false) { playSfx(isEvolution ? "evo" : "levelUp"); }
 
 // DOM 요소 가져오기
 const el = (id) => document.getElementById(id);
@@ -411,7 +418,7 @@ function shakeArena() {
 // 플레이어 공격 (일반 / 스킬)
 function playerAttack(isSkill) {
   if (isBusy) return;
-  unlockAudio();
+  startBgm();
   const evo = getEvolution();
   let dmg = player.atk + Math.floor(Math.random() * 4);
 
@@ -652,7 +659,6 @@ function setupButtons() {
     soundEnabled = !soundEnabled;
     el("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
     if (soundEnabled) {
-      unlockAudio();
       startBgm();
       playHealSound();
     } else {
