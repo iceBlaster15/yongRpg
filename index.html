@@ -14,7 +14,7 @@
   <div class="app-container">
     <!-- 상단 헤더 -->
     <header class="top-bar">
-      <div class="game-title">🐉 용RPG <span class="version-tag">v1.7</span></div>
+      <div class="game-title">🐉 용RPG <span class="version-tag">v1.8</span></div>
       <div class="header-stats">
         <span class="gold-badge">💰 <span id="gold-display">0</span>G</span>
         <button id="btn-sound" class="icon-btn" title="효과음 켜기/끄기">🔊</button>
@@ -166,13 +166,56 @@
     </section>
   </div>
 
-  <!-- 레벨업 / 진화 축하 모달 -->
+  <!-- 레벨업 축하 모달 -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal-box">
       <div id="modal-emoji" class="modal-emoji">🎉</div>
       <h2 id="modal-title" class="modal-title">레벨 업!</h2>
       <p id="modal-desc" class="modal-desc">강해졌습니다!</p>
       <button id="btn-modal-close" class="modal-close-btn">확인!</button>
+    </div>
+  </div>
+
+  <!-- 포켓몬 스타일 진화 연출 오버레이 -->
+  <div id="evo-overlay" class="evo-overlay hidden">
+    <div class="evo-stage">
+      <div class="evo-aura"></div>
+      <div id="evo-sprite" class="evo-sprite">🥚</div>
+      <div id="evo-flash" class="evo-flash"></div>
+    </div>
+    <div class="evo-dialog">
+      <p id="evo-text" class="evo-text">어라...?! 알의 상태가...!</p>
+      <button id="btn-evo-close" class="modal-close-btn hidden">멋지다! 확인!</button>
+    </div>
+  </div>
+
+  <!-- 4가지 신비한 알 선택 모달 -->
+  <div id="egg-select-overlay" class="modal-overlay hidden">
+    <div class="modal-box egg-select-box">
+      <h2 class="modal-title">🥚 신비한 알을 골라주세요!</h2>
+      <p class="modal-desc">어떤 알에서 최강의 용을 키워볼까요?</p>
+      <div class="egg-grid">
+        <button class="egg-choice fire" data-egg="fire">
+          <span class="egg-icon">🔥</span>
+          <span class="egg-name">불꽃의 알</span>
+          <span class="egg-sub">화염 드래곤</span>
+        </button>
+        <button class="egg-choice water" data-egg="water">
+          <span class="egg-icon">💧</span>
+          <span class="egg-name">물의 알</span>
+          <span class="egg-sub">바다/얼음 드래곤</span>
+        </button>
+        <button class="egg-choice thunder" data-egg="thunder">
+          <span class="egg-icon">⚡</span>
+          <span class="egg-name">번개의 알</span>
+          <span class="egg-sub">천둥 드래곤</span>
+        </button>
+        <button class="egg-choice forest" data-egg="forest">
+          <span class="egg-icon">🌿</span>
+          <span class="egg-name">숲의 알</span>
+          <span class="egg-sub">자연 드래곤</span>
+        </button>
+      </div>
     </div>
   </div>
 

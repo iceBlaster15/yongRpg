@@ -585,3 +585,153 @@ html, body {
   font-weight: 800;
   cursor: pointer;
 }
+
+.hidden {
+  display: none !important;
+}
+
+/* 4가지 알 선택 모달 */
+.egg-select-box {
+  max-width: 360px;
+}
+
+.egg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.egg-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.egg-choice:active {
+  transform: scale(0.95);
+}
+
+.egg-choice.fire    { border-color: #ff6b35; background: rgba(255, 107, 53, 0.15); }
+.egg-choice.water   { border-color: #1e90ff; background: rgba(30, 144, 255, 0.15); }
+.egg-choice.thunder { border-color: #ffd32a; background: rgba(255, 211, 42, 0.15); }
+.egg-choice.forest  { border-color: #2ed573; background: rgba(46, 213, 115, 0.15); }
+
+.egg-icon { font-size: 2.3rem; }
+.egg-name { font-size: 0.95rem; font-weight: 800; }
+.egg-sub  { font-size: 0.72rem; color: #dfe4ea; }
+
+/* 포켓몬 스타일 진화 연출 */
+.evo-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #2d2d5a 0%, #090914 80%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 200;
+  padding: 24px;
+}
+
+.evo-stage {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.evo-aura {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 211, 42, 0) 70%);
+  animation: auraPulse 1s ease-in-out infinite;
+}
+
+@keyframes auraPulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.6; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+.evo-sprite {
+  font-size: 5.5rem;
+  z-index: 2;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.evo-sprite.shaking {
+  animation: evoShake 0.25s linear infinite;
+  filter: brightness(3) drop-shadow(0 0 20px #fff);
+}
+
+@keyframes evoShake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(-10px) scale(1.08); }
+  75% { transform: translateX(10px) scale(0.95); }
+}
+
+.evo-sprite.silhouette {
+  filter: brightness(12) contrast(2) drop-shadow(0 0 28px #fff);
+  transform: scale(1.25);
+}
+
+.evo-sprite.revealed {
+  animation: evoPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 24px #ffd32a);
+}
+
+@keyframes evoPop {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1.05); opacity: 1; }
+}
+
+.evo-flash {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 210;
+}
+
+.evo-flash.active {
+  animation: flashScreen 0.7s ease-out forwards;
+}
+
+@keyframes flashScreen {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.evo-dialog {
+  width: 100%;
+  max-width: 340px;
+  background: rgba(20, 20, 40, 0.92);
+  border: 3px solid #f4f4f8;
+  border-radius: 16px;
+  padding: 18px;
+  text-align: center;
+}
+
+.evo-text {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #fff;
+  white-space: pre-line;
+  margin-bottom: 12px;
+}

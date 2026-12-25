@@ -1,14 +1,37 @@
 // 용RPG - 알에서 최강의 용까지!
 // 초등학생 5학년 친구도 쉽게 읽고 고칠 수 있도록 깔끔하게 만든 게임 코드예요.
 
-// 1. 용의 진화 단계 데이터
-const EVOLUTIONS = [
-  { minLv: 1,  name: "신비한 알",     emoji: "🥚", skillName: "껍질 박치기",     skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 따뜻한 마력이 느껴지는 알!" },
-  { minLv: 6,  name: "아기 용",       emoji: "🐣", skillName: "작은 불꽃",       skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 드디어 알에서 깨어났어요!" },
-  { minLv: 16, name: "어린 화염룡",   emoji: "🦎", skillName: "화염 브레스",     skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 뜨거운 불꽃을 뿜기 시작했어요!" },
-  { minLv: 31, name: "강력한 비룡",   emoji: "🐉", skillName: "메테오 스트라이크", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 하늘을 날며 세상을 호령해요!" },
-  { minLv: 51, name: "최강의 전설용", emoji: "👑", skillName: "드래곤 노바",     skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 끝없이 강해지는 최강의 전설용!" }
-];
+// 1. 4가지 신비한 알 & 용의 진화 단계 데이터
+const EGG_PATHS = {
+  fire: [
+    { minLv: 1,  name: "불꽃의 알",       emoji: "🔥", skillName: "불씨 박치기",     skillFx: "🔥", skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 뜨거운 불꽃이 감도는 알!" },
+    { minLv: 6,  name: "아기 화염룡",     emoji: "🐣", skillName: "작은 불꽃",       skillFx: "🔥", skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 알에서 깨어난 화염 아기 용!" },
+    { minLv: 16, name: "폭염 드래곤",     emoji: "🦎", skillName: "화염 브레스",     skillFx: "🔥", skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 뜨거운 불꽃을 뿜기 시작했어요!" },
+    { minLv: 31, name: "홍련의 비룡",     emoji: "🐉", skillName: "메테오 스트라이크", skillFx: "☄️", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 불타는 하늘을 지배하는 용!" },
+    { minLv: 51, name: "태양신 드래곤",   emoji: "👑", skillName: "드래곤 노바",     skillFx: "💥", skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 태양처럼 빛나는 최강의 불꽃용!" }
+  ],
+  water: [
+    { minLv: 1,  name: "물의 알",         emoji: "💧", skillName: "물방울 박치기",   skillFx: "💧", skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 맑은 물결이 일렁이는 알!" },
+    { minLv: 6,  name: "아기 바다용",     emoji: "🐣", skillName: "물대포",           skillFx: "💧", skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 파도를 좋아하는 아기 바다용!" },
+    { minLv: 16, name: "빙하 드래곤",     emoji: "🦕", skillName: "아이스 브레스",   skillFx: "❄️", skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 차가운 얼음 숨결을 내뿜어요!" },
+    { minLv: 31, name: "심해의 해룡",     emoji: "🐉", skillName: "해일 강타",       skillFx: "🌊", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 거대한 바다를 다스리는 해룡!" },
+    { minLv: 51, name: "바다신 레비아탄", emoji: "👑", skillName: "아쿠아 노바",     skillFx: "🌊", skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 모든 바다를 호령하는 전설의 용!" }
+  ],
+  thunder: [
+    { minLv: 1,  name: "번개의 알",       emoji: "⚡", skillName: "찌릿 박치기",     skillFx: "⚡", skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 파직파직 전기가 튀는 알!" },
+    { minLv: 6,  name: "아기 번개용",     emoji: "🐣", skillName: "스파크",           skillFx: "⚡", skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 번개처럼 빠른 아기 용!" },
+    { minLv: 16, name: "뇌전 드래곤",     emoji: "🦖", skillName: "썬더 브레스",     skillFx: "⚡", skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 번개 숨결로 적을 마비시켜요!" },
+    { minLv: 31, name: "폭풍의 뇌룡",     emoji: "🐉", skillName: "낙뢰 강타",       skillFx: "🌩️", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 먹구름 속에서 번개를 내려쳐요!" },
+    { minLv: 51, name: "천둥신 드래곤",   emoji: "👑", skillName: "라이트닝 노바",   skillFx: "⚡", skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 하늘의 번개를 다스리는 최강의 용!" }
+  ],
+  forest: [
+    { minLv: 1,  name: "숲의 알",         emoji: "🌿", skillName: "잎사귀 박치기",   skillFx: "🍃", skillCost: 6,  skillMult: 1.7, desc: "Lv.1~5 | 싱그러운 풀내음이 나는 알!" },
+    { minLv: 6,  name: "아기 숲용",       emoji: "🐣", skillName: "덩굴 채찍",       skillFx: "🌿", skillCost: 8,  skillMult: 2.0, desc: "Lv.6~15 | 숲속에서 자라난 귀여운 아기 용!" },
+    { minLv: 16, name: "비취 드래곤",     emoji: "🐊", skillName: "솔라 브레스",     skillFx: "☀️", skillCost: 12, skillMult: 2.3, desc: "Lv.16~30 | 태양 빛을 모아 강한 공격을 해요!" },
+    { minLv: 31, name: "대지의 수호룡",   emoji: "🐉", skillName: "메가 스톰",       skillFx: "🌪️", skillCost: 16, skillMult: 2.7, desc: "Lv.31~50 | 대자연의 힘을 부리는 수호룡!" },
+    { minLv: 51, name: "생명의 고대룡",   emoji: "👑", skillName: "가이아 노바",     skillFx: "🌟", skillCost: 22, skillMult: 3.3, desc: "Lv.51+ | 대지를 지키는 전설의 고대룡!" }
+  ]
+};
 
 // 2. 스테이지 & 몬스터 데이터
 const STAGES = [
@@ -60,6 +83,7 @@ const SAVE_KEY = "yong_rpg_save_v1";
 
 // 3. 플레이어 상태
 let player = {
+  eggType: "fire",
   lv: 1,
   exp: 0,
   nextExp: 20,
@@ -273,17 +297,25 @@ function playLevelUpSound(isEvolution = false) { playSfx(isEvolution ? "evo" : "
 const el = (id) => document.getElementById(id);
 
 function init() {
-  loadGame();
+  const hasSave = loadGame();
   spawnMonster();
   setupTabs();
   setupButtons();
   renderAll();
+  if (!hasSave) {
+    el("egg-select-overlay").classList.remove("hidden");
+  }
 }
 
-// 현재 레벨에 맞는 진화 단계 찾기
+// 현재 레벨과 알 종류에 맞는 진화 단계 찾기
+function getEvolutionsList() {
+  return EGG_PATHS[player.eggType] || EGG_PATHS.fire;
+}
+
 function getEvolution(lv = player.lv) {
-  let evo = EVOLUTIONS[0];
-  for (const item of EVOLUTIONS) {
+  const list = getEvolutionsList();
+  let evo = list[0];
+  for (const item of list) {
     if (lv >= item.minLv) evo = item;
   }
   return evo;
@@ -378,7 +410,7 @@ function renderAll() {
 function renderDex() {
   const list = el("dex-list");
   list.innerHTML = "";
-  for (const evo of EVOLUTIONS) {
+  for (const evo of getEvolutionsList()) {
     const unlocked = player.lv >= evo.minLv;
     const card = document.createElement("div");
     card.className = `dex-card ${unlocked ? "" : "locked"}`;
@@ -463,7 +495,7 @@ function playerAttack(isSkill) {
   setTimeout(() => {
     currentMonster.hp -= dmg;
     animateSprite("monster-sprite", "shake");
-    showHitFx("monster-fx", isSkill ? "🔥" : "💥");
+    showHitFx("monster-fx", isSkill ? (evo.skillFx || "🔥") : "💥");
     if (isSkill) {
       playSkillSound();
       shakeArena();
@@ -523,12 +555,7 @@ function checkLevelUp() {
   if (leveledUp) {
     const newEvo = getEvolution(player.lv);
     if (newEvo.name !== prevEvo.name) {
-      playLevelUpSound(true);
-      showModal(
-        newEvo.emoji,
-        `진화 성공! ${newEvo.name}!`,
-        `레벨 ${player.lv}이 되어\n${prevEvo.name}에서 '${newEvo.name}'(으)로 진화했어요!\n새 기술 [${newEvo.skillName}] 획득!`
-      );
+      playEvolutionSequence(prevEvo, newEvo);
       addLog(`✨ 축하합니다! ${newEvo.name}(으)로 진화했습니다!`, "important");
     } else {
       playLevelUpSound(false);
@@ -540,6 +567,41 @@ function checkLevelUp() {
       addLog(`⬆️ 레벨 업! Lv.${player.lv}이 되었습니다!`, "important");
     }
   }
+}
+
+// 포켓몬 스타일 진화 연출!
+function playEvolutionSequence(prevEvo, newEvo) {
+  const overlay = el("evo-overlay");
+  const sprite = el("evo-sprite");
+  const flash = el("evo-flash");
+  const text = el("evo-text");
+  const closeBtn = el("btn-evo-close");
+
+  sprite.className = "evo-sprite";
+  sprite.textContent = prevEvo.emoji;
+  flash.classList.remove("active");
+  closeBtn.classList.add("hidden");
+  text.textContent = `어라...?!\n${prevEvo.name}의 상태가...!`;
+  overlay.classList.remove("hidden");
+
+  setTimeout(() => {
+    sprite.classList.add("shaking");
+  }, 400);
+
+  setTimeout(() => {
+    sprite.classList.remove("shaking");
+    sprite.classList.add("silhouette");
+  }, 1500);
+
+  setTimeout(() => {
+    flash.classList.add("active");
+    sprite.classList.remove("silhouette");
+    sprite.classList.add("revealed");
+    sprite.textContent = newEvo.emoji;
+    playLevelUpSound(true);
+    text.textContent = `축하합니다!\n${prevEvo.name}은(는)\n'${newEvo.name}'(으)로 진화했다!\n새 기술 [${newEvo.skillName}] 획득!`;
+    closeBtn.classList.remove("hidden");
+  }, 2100);
 }
 
 // 몬스터 반격
@@ -680,6 +742,21 @@ function setupButtons() {
     el("modal-overlay").classList.add("hidden");
   });
 
+  el("btn-evo-close").addEventListener("click", () => {
+    el("evo-overlay").classList.add("hidden");
+  });
+
+  document.querySelectorAll(".egg-choice").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      player.eggType = btn.dataset.egg;
+      el("egg-select-overlay").classList.add("hidden");
+      const evo = getEvolution();
+      addLog(`🥚 '${evo.name}'을(를) 선택했어요! 최강의 용이 되어보자!`, "important");
+      playHealSound();
+      renderAll();
+    });
+  });
+
   el("btn-sound").addEventListener("click", () => {
     soundEnabled = !soundEnabled;
     el("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
@@ -710,10 +787,12 @@ function loadGame() {
     try {
       const parsed = JSON.parse(saved);
       player = { ...player, ...parsed };
+      return true;
     } catch (e) {
       console.error("저장 데이터를 불러오지 못했습니다.", e);
     }
   }
+  return false;
 }
 
 init();
